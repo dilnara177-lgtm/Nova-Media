@@ -30,8 +30,10 @@ fun AddonsRoute(padding: PaddingValues, viewModel: AddonsViewModel = hiltViewMod
                 label = { Text("HTTPS manifest URL") }, shape = RoundedCornerShape(16.dp), singleLine = true)
             Spacer(Modifier.height(8.dp))
             Button(onClick = {
-                try { viewModel.addSource(url); url = ""; error = null }
-                catch (e: Exception) { error = e.message }
+                viewModel.addSource(url) { message ->
+                    error = message
+                    if (message == null) url = ""
+                }
             }) { Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(8.dp)); Text("Add source") }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }
@@ -42,7 +44,7 @@ fun AddonsRoute(padding: PaddingValues, viewModel: AddonsViewModel = hiltViewMod
                         Text(source.name, style = MaterialTheme.typography.titleMedium)
                         Text(source.manifestUrl, style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                        Text(if (source.connected) "Connected" else "Unavailable",
+                        Text(if (source.connected) "Connected" else "Not tested",
                             color = if (source.connected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
                     }
                     Column {

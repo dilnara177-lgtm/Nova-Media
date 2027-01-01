@@ -6,6 +6,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import com.yousefalouri.novamedia.core.common.LocaleController
 import com.yousefalouri.novamedia.core.designsystem.theme.NovaMediaTheme
 import com.yousefalouri.novamedia.core.designsystem.theme.ThemeMode
 import com.yousefalouri.novamedia.core.preferences.PreferencesRepository
@@ -22,6 +24,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val themeMode by preferences.theme.collectAsState(initial = ThemeMode.DARK)
             val locale by preferences.locale.collectAsState(initial = "en")
+            LaunchedEffect(locale) { LocaleController.apply(this@MainActivity, locale) }
             NovaMediaTheme(themeMode = themeMode) {
                 NovaMediaApp(locale = locale)
             }

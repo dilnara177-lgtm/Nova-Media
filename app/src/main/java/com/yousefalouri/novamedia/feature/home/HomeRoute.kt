@@ -18,7 +18,8 @@ import com.yousefalouri.novamedia.core.designsystem.components.NovaMediaLogo
 import com.yousefalouri.novamedia.domain.model.Media
 
 @Composable
-fun HomeRoute(padding: PaddingValues, onSearch: () -> Unit, onMediaClick: (String) -> Unit, onContinue: (String) -> Unit,
+fun HomeRoute(padding: PaddingValues, onSearch: () -> Unit, onMediaClick: (String) -> Unit,
+              onContinue: (String, String) -> Unit,
               viewModel: HomeViewModel = hiltViewModel()) {
     val media by viewModel.media.collectAsState()
     val progress by viewModel.progress.collectAsState()
@@ -37,23 +38,28 @@ fun HomeRoute(padding: PaddingValues, onSearch: () -> Unit, onMediaClick: (Strin
                 shape = RoundedCornerShape(18.dp), singleLine = true)
         }
         if (progress.isNotEmpty()) {
-            item { MediaSection("Continue Watching", media.filter { progress.containsKey(it.id) }, onMediaClick) }
+            item {
+                MediaSection("Continue Watching", media.filter { progress.containsKey(it.id) }) { item ->
+                    if (item.playbackUrl != null) onContinue(item.id, item.playbackUrl)
+                    else onMediaClick(item.id)
+                }
+            }
         }
-        item { MediaSection("Trending", media.take(6), onMediaClick) }
-        item { MediaSection("Popular Movies", media.filter { !it.isSeries }, onMediaClick) }
-        item { MediaSection("Popular Series", media.filter { it.isSeries }, onMediaClick) }
-        item { MediaSection("Recently Added", media.takeLast(5).reversed(), onMediaClick) }
-        item { MediaSection("Recommended", media.sortedByDescending { it.rating }, onMediaClick) }
+        item { MediaSection("Trending", media.take(6)) { onMediaClick(it.id) } }
+        item { MediaSection("Popular Movies", media.filter { !it.isSeries }) { onMediaClick(it.id) } }
+        item { MediaSection("Popular Series", media.filter { it.isSeries }) { onMediaClick(it.id) } }
+        item { MediaSection("Recently Added", media.takeLast(5).reversed()) { onMediaClick(it.id) } }
+        item { MediaSection("Recommended", media.sortedByDescending { it.rating }) { onMediaClick(it.id) } }
     }
 }
 
 @Composable
-private fun MediaSection(title: String, items: List<Media>, onClick: (String) -> Unit) {
+private fun MediaSection(title: String, items: List<Media>, onClick: (Media) -> Unit) {
     Column(Modifier.padding(top = 24.dp)) {
         Text(title, Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(12.dp))
         LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(items, key = { it.id }) { MediaCard(it) { onClick(it.id) } }
+            items(items, key = { it.id }) { media -> MediaCard(media) { onClick(media) } }
         }
     }
 }

@@ -1,5 +1,8 @@
 package com.yousefalouri.novamedia.feature.details
 
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -11,6 +14,7 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -20,11 +24,24 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 
 @Composable
-fun DetailsRoute(padding: PaddingValues, mediaId: String, onBack: () -> Unit, onPlay: (String) -> Unit,
+fun DetailsRoute(padding: PaddingValues, mediaId: String, onBack: () -> Unit, onPlay: (String, String) -> Unit,
                  viewModel: DetailsViewModel = hiltViewModel()) {
     LaunchedEffect(mediaId) { viewModel.load(mediaId) }
     val media by viewModel.media.collectAsState()
     val favorite by viewModel.favorite.collectAsState()
+    val context = LocalContext.current
+    var fileError by remember { mutableStateOf<String?>(null) }
+    val localVideoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                media?.let { onPlay(it.id, uri.toString()) }
+                fileError = null
+            } catch (_: SecurityException) {
+                fileError = "This provider did not allow persistent access to the selected video."
+            }
+        }
+    }
     val scroll = rememberScrollState()
     Column(Modifier.fillMaxSize().padding(padding).verticalScroll(scroll)) {
         Box(Modifier.fillMaxWidth().height(300.dp).background(Brush.verticalGradient(
@@ -42,7 +59,12 @@ fun DetailsRoute(padding: PaddingValues, mediaId: String, onBack: () -> Unit, on
         }
         Column(Modifier.padding(20.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = { onPlay(media?.playbackUrl ?: "https://storage.googleapis.com/wvmedia/clear/h264/tears/tears.mpd") },
+                Button(onClick = {
+                    media?.let { item ->
+                        if (item.playbackUrl != null) onPlay(item.id, item.playbackUrl)
+                        else localVideoPicker.launch(arrayOf("video/*"))
+                    }
+                },
                     shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f).height(52.dp)) {
                     Icon(Icons.Rounded.PlayArrow, null); Spacer(Modifier.width(8.dp)); Text("Play")
                 }
@@ -52,6 +74,7 @@ fun DetailsRoute(padding: PaddingValues, mediaId: String, onBack: () -> Unit, on
                 }
             }
             Spacer(Modifier.height(20.dp))
+            fileError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             media?.rating?.let { AssistChip(onClick = {}, label = { Text("★ $it") }) }
             Spacer(Modifier.height(12.dp))
             Text(media?.description ?: "", style = MaterialTheme.typography.bodyLarge,
