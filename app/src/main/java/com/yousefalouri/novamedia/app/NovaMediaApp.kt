@@ -79,28 +79,44 @@ fun NovaMediaApp(locale: String) {
                         navController.navigate("${AppDestination.Player.route}?uri=$encodedUri&mediaId=$encodedId")
                     })
             }
-            composable(AppDestination.Search.route) { SearchRoute(padding, { navController.popBackStack() }) { id ->
-                navController.navigate("${AppDestination.Details.route}/$id")
-            } }
-            composable(AppDestination.Discover.route) { DiscoverRoute(padding) { id ->
-                navController.navigate("${AppDestination.Details.route}/$id")
-            } }
+            composable(AppDestination.Search.route) {
+                SearchRoute(
+                    padding = padding,
+                    onBack = { navController.popBackStack() },
+                    onMediaClick = { id -> navController.navigate("${AppDestination.Details.route}/$id") }
+                )
+            }
+            composable(AppDestination.Discover.route) {
+                DiscoverRoute(
+                    padding = padding,
+                    onMediaClick = { id -> navController.navigate("${AppDestination.Details.route}/$id") }
+                )
+            }
             composable("${AppDestination.Details.route}/{mediaId}") { entry ->
-                DetailsRoute(padding, entry.arguments?.getString("mediaId").orEmpty(), { navController.popBackStack() }) { mediaId, uri ->
-                    val encodedId = java.net.URLEncoder.encode(mediaId, "UTF-8")
-                    val encoded = java.net.URLEncoder.encode(uri, "UTF-8")
-                    navController.navigate("${AppDestination.Player.route}?uri=$encoded&mediaId=$encodedId")
-                }
+                DetailsRoute(
+                    padding = padding,
+                    mediaId = entry.arguments?.getString("mediaId").orEmpty(),
+                    onBack = { navController.popBackStack() },
+                    onPlay = { mediaId, uri ->
+                        val encodedId = java.net.URLEncoder.encode(mediaId, "UTF-8")
+                        val encoded = java.net.URLEncoder.encode(uri, "UTF-8")
+                        navController.navigate("${AppDestination.Player.route}?uri=$encoded&mediaId=$encodedId")
+                    }
+                )
             }
             composable("${AppDestination.Player.route}?uri={uri}&mediaId={mediaId}") { entry ->
                 PlayerRoute(
-                    entry.arguments?.getString("uri").orEmpty(),
-                    entry.arguments?.getString("mediaId").orEmpty()
-                ) { navController.popBackStack() }
+                    uriArg = entry.arguments?.getString("uri").orEmpty(),
+                    mediaId = entry.arguments?.getString("mediaId").orEmpty(),
+                    onBack = { navController.popBackStack() }
+                )
             }
-            composable(AppDestination.Library.route) { LibraryRoute(padding) { id ->
-                navController.navigate("${AppDestination.Details.route}/$id")
-            } }
+            composable(AppDestination.Library.route) {
+                LibraryRoute(
+                    padding = padding,
+                    onMediaClick = { id -> navController.navigate("${AppDestination.Details.route}/$id") }
+                )
+            }
             composable(AppDestination.Addons.route) { AddonsRoute(padding) }
             composable(AppDestination.Settings.route) { SettingsRoute(padding, locale) }
         }
