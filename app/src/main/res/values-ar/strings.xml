@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Nova Media</string>
+    <string name="home">الرئيسية</string>
+    <string name="discover">الاكتشاف</string>
+    <string name="library">المكتبة</string>
+    <string name="sources">المصادر</string>
+    <string name="settings">الإعدادات</string>
+    <string name="search_hint">ابحث عن الأفلام والمسلسلات</string>
+</resources>
