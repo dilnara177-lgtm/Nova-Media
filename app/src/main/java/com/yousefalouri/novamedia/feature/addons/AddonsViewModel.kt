@@ -12,7 +12,14 @@ import javax.inject.Inject
 @HiltViewModel
 class AddonsViewModel @Inject constructor(private val repository: MediaRepository) : ViewModel() {
     val sources = repository.observeSources().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-    fun addSource(url: String) = viewModelScope.launch { repository.addSource(url) }
+    fun addSource(url: String, onResult: (String?) -> Unit) = viewModelScope.launch {
+        try {
+            repository.addSource(url)
+            onResult(null)
+        } catch (error: IllegalArgumentException) {
+            onResult(error.message ?: "Invalid manifest URL")
+        }
+    }
     fun delete(id: String) = viewModelScope.launch { repository.deleteSource(id) }
     fun setEnabled(id: String, enabled: Boolean) = viewModelScope.launch { repository.setSourceEnabled(id, enabled) }
 }

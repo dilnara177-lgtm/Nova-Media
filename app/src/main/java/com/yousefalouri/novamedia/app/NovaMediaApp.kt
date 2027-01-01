@@ -37,10 +37,10 @@ fun NovaMediaApp(locale: String) {
     )
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
-    val showNavigation = currentDestination?.route !in listOf(
-        AppDestination.Player.route,
-        "${AppDestination.Details.route}/{mediaId}"
-    )
+    val currentRoute = currentDestination?.route
+    val showNavigation = currentRoute != null &&
+        !currentRoute.startsWith(AppDestination.Player.route) &&
+        currentRoute != "${AppDestination.Details.route}/{mediaId}"
 
     Scaffold(
         bottomBar = {
@@ -73,26 +73,50 @@ fun NovaMediaApp(locale: String) {
             composable(AppDestination.Home.route) {
                 HomeRoute(padding = padding, onSearch = { navController.navigate(AppDestination.Search.route) },
                     onMediaClick = { navController.navigate("${AppDestination.Details.route}/$it") },
-                    onContinue = { navController.navigate("${AppDestination.Player.route}?uri=${it}") })
+                    onContinue = { mediaId, uri ->
+                        val encodedUri = java.net.URLEncoder.encode(uri, "UTF-8")
+                        val encodedId = java.net.URLEncoder.encode(mediaId, "UTF-8")
+                        navController.navigate("${AppDestination.Player.route}?uri=$encodedUri&mediaId=$encodedId")
+                    })
             }
-            composable(AppDestination.Search.route) { SearchRoute(padding, { navController.popBackStack() }) { id ->
-                navController.navigate("${AppDestination.Details.route}/$id")
-            } }
-            composable(AppDestination.Discover.route) { DiscoverRoute(padding) { id ->
-                navController.navigate("${AppDestination.Details.route}/$id")
-            } }
+            composable(AppDestination.Search.route) {
+                SearchRoute(
+                    padding = padding,
+                    onBack = { navController.popBackStack() },
+                    onMediaClick = { id -> navController.navigate("${AppDestination.Details.route}/$id") }
+                )
+            }
+            composable(AppDestination.Discover.route) {
+                DiscoverRoute(
+                    padding = padding,
+                    onMediaClick = { id -> navController.navigate("${AppDestination.Details.route}/$id") }
+                )
+            }
             composable("${AppDestination.Details.route}/{mediaId}") { entry ->
-                DetailsRoute(padding, entry.arguments?.getString("mediaId").orEmpty(), { navController.popBackStack() }) { uri ->
-                    val encoded = java.net.URLEncoder.encode(uri, "UTF-8")
-                    navController.navigate("${AppDestination.Player.route}?uri=$encoded")
-                }
+                DetailsRoute(
+                    padding = padding,
+                    mediaId = entry.arguments?.getString("mediaId").orEmpty(),
+                    onBack = { navController.popBackStack() },
+                    onPlay = { mediaId, uri ->
+                        val encodedId = java.net.URLEncoder.encode(mediaId, "UTF-8")
+                        val encoded = java.net.URLEncoder.encode(uri, "UTF-8")
+                        navController.navigate("${AppDestination.Player.route}?uri=$encoded&mediaId=$encodedId")
+                    }
+                )
             }
-            composable("${AppDestination.Player.route}?uri={uri}") { entry ->
-                PlayerRoute(entry.arguments?.getString("uri").orEmpty()) { navController.popBackStack() }
+            composable("${AppDestination.Player.route}?uri={uri}&mediaId={mediaId}") { entry ->
+                PlayerRoute(
+                    uriArg = entry.arguments?.getString("uri").orEmpty(),
+                    mediaId = entry.arguments?.getString("mediaId").orEmpty(),
+                    onBack = { navController.popBackStack() }
+                )
             }
-            composable(AppDestination.Library.route) { LibraryRoute(padding) { id ->
-                navController.navigate("${AppDestination.Details.route}/$id")
-            } }
+            composable(AppDestination.Library.route) {
+                LibraryRoute(
+                    padding = padding,
+                    onMediaClick = { id -> navController.navigate("${AppDestination.Details.route}/$id") }
+                )
+            }
             composable(AppDestination.Addons.route) { AddonsRoute(padding) }
             composable(AppDestination.Settings.route) { SettingsRoute(padding, locale) }
         }

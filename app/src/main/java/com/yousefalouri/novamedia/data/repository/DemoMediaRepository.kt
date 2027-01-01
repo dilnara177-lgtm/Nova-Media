@@ -7,6 +7,7 @@ import com.yousefalouri.novamedia.domain.model.MediaSource
 import com.yousefalouri.novamedia.domain.repository.MediaRepository
 import kotlinx.coroutines.flow.*
 import java.net.URI
+import java.net.URISyntaxException
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -52,11 +53,27 @@ class DemoMediaRepository @Inject constructor(private val dao: NovaMediaDao) : M
     override fun observeSources(): Flow<List<MediaSource>> =
         dao.observeSources().map { rows -> rows.map { MediaSource(it.id, it.name, it.manifestUrl, it.enabled, it.connected, it.description) } }
     override suspend fun addSource(url: String) {
-        val uri = URI(url)
-        require(uri.scheme == "https") { "Sources must use HTTPS" }
+        val uri = try {
+            URI(url)
+        } catch (e: URISyntaxException) {
+            throw IllegalArgumentException("Invalid manifest URL", e)
+        }
+        require(uri.scheme?.equals("https", ignoreCase = true) == true) { "Sources must use HTTPS" }
         val host = uri.host ?: throw IllegalArgumentException("Manifest URL has no valid host")
-        dao.upsertSource(SourceEntity(UUID.nameUUIDFromBytes(url.toByteArray()).toString(),
-            host, url, true, true, "JSON manifest source"))
+        require(uri.userInfo == null && uri.fragment == null) {
+            "Source URLs cannot contain credentials or fragments"
+        }
+        dao.upsertSource(
+            SourceEntity(
+                id = UUID.nameUUIDFromBytes(url.toByteArray()).toString(),
+                name = host,
+                manifestUrl = url,
+                enabled = true,
+                connected = false,
+                description = "Manifest source (connection not checked)",
+                updatedAt = System.currentTimeMillis()
+            )
+        )
     }
     override suspend fun deleteSource(id: String) =
         dao.deleteSource(SourceEntity(id, "", "", false, false, "", 0))

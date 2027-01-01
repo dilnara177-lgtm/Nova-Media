@@ -25,12 +25,14 @@ Place screenshots in `docs/screenshots/` after running the app.
 ## Build
 
 ```bash
-./gradlew assembleDebug
-./gradlew test
-./gradlew lint
+./gradlew --no-daemon --max-workers=2 test
+./gradlew --no-daemon --max-workers=2 assembleDebug
 ```
 
 The debug APK is created at `app/build/outputs/apk/debug/app-debug.apk`.
+The project targets Android SDK 35 (minimum SDK 24) and uses Gradle 8.9, Android Gradle Plugin 8.7.3, Kotlin 2.0.21, and JDK 17. Install Android SDK Platform 35 and Build Tools 35.0.0 in Android Studio or with `sdkmanager` before building. The GitHub Actions workflow installs these SDK packages, runs the unit tests and debug build, and uploads the APK artifact.
+
+Release builds use code shrinking, but no release signing key is included. Configure a private signing key in your local Gradle properties or CI secrets before distributing a signed release APK. Never commit signing keys.
 
 ## Data sources
 
